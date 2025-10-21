@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Outil Mathématique — Web</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    textarea { min-height: 140px; }
+    .card { transition: transform .12s ease, box-shadow .12s ease; }
+    .card:hover { transform: translateY(-4px); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Helvetica Neue", monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-white shadow-sm">
+      <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-600" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a1 1 0 00-.894.553L7.382 6H4a1 1 0 000 2h2.382l1.724 3.447A1 1 0 0010 12h6a1 1 0 000-2h-5.382l-1.724-3.447A1 1 0 0010 4V2z"/></svg>
+          <div>
+            <h1 class="text-lg font-semibold">Outil Mathématique — Web</h1>
+            <p class="text-xs text-slate-500">Exécute les opérations, résout équations, systèmes et étudie des fonctions.</p>
+          </div>
+        </div>
+        <div class="text-sm text-slate-500">Fichier: <span class="font-mono">math_web_app.html</span></div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 flex-1">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <!-- Sidebar -->
+        <aside class="md:col-span-1">
+          <div class="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+            <label class="block font-medium">Choix</label>
+            <select id="mode" class="w-full px-3 py-2 border rounded-lg" onchange="onModeChange()">
+              <option value="operation">Opération</option>
+              <option value="equation">Équation</option>
+              <option value="systeme">Système 2×2</option>
+              <option value="fonction">Fonction</option>
+            </select>
+
+            <div id="modeExtra" class="mt-2"></div>
+
+            <button class="w-full bg-indigo-600 text-white px-3 py-2 rounded-lg" onclick="run()">Exécuter</button>
+
+            <div class="pt-3 border-t">
+              <label class="block text-xs text-slate-500">Résultat</label>
+              <pre id="output" class="mono whitespace-pre-wrap text-sm p-3 bg-slate-100 rounded-lg max-h-48 overflow-auto"></pre>
+            </div>
+
+            <div class="pt-3 border-t">
+              <button onclick="downloadResult()" class="w-full px-3 py-2 border rounded-lg">Télécharger le résultat</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main content -->
+        <section class="md:col-span-3">
+          <div class="bg-white p-6 rounded-2xl shadow-sm">
+            <div id="forms">
+              <!-- Operation form -->
+              <div id="form-operation" class="mode-form">
+                <label class="font-medium">Opération</label>
+                <select id="op-symbol" class="w-64 px-2 py-2 border rounded-lg mt-2">
+                  <option value="+">Addition (+)</option>
+                  <option value="-">Soustraction (-)</option>
+                  <option value="*">Multiplication (*)</option>
+                  <option value="/">Division (/)</option>
+                  <option value="//">Division entière (//)</option>
+                </select>
+                <div id="op-list-inputs" class="mt-4 space-y-2"></div>
+                <div class="mt-2 text-xs text-slate-500">Pour / et // : entre deux nombres. Pour + - * : indique le nombre d'éléments.</div>
+              </div>
+
+              <!-- Equation form -->
+              <div id="form-equation" class="mode-form hidden">
+                <label class="font-medium">Équation</label>
+                <select id="eq-type" class="w-64 px-2 py-2 border rounded-lg mt-2">
+                  <option value="premier">Premier degré</option>
+                  <option value="deuxieme">Deuxième degré</option>
+                </select>
+                <div id="eq-params" class="mt-4"></div>
+              </div>
+
+              <!-- Systeme form -->
+              <div id="form-systeme" class="mode-form hidden">
+                <label class="font-medium">Système 2×2</label>
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                  <input id="a" placeholder="a" class="px-2 py-2 border rounded-lg" />
+                  <input id="b" placeholder="b" class="px-2 py-2 border rounded-lg" />
+                  <input id="e" placeholder="e" class="px-2 py-2 border rounded-lg" />
+                  <input id="c" placeholder="c" class="px-2 py-2 border rounded-lg" />
+                  <input id="d" placeholder="d" class="px-2 py-2 border rounded-lg" />
+                  <input id="f" placeholder="f" class="px-2 py-2 border rounded-lg" />
+                </div>
+                <div class="text-xs text-slate-500 mt-2">Résout : a*x + b*y = e  et  c*x + d*y = f</div>
+              </div>
+
+              <!-- Fonction form -->
+              <div id="form-fonction" class="mode-form hidden">
+                <label class="font-medium">Étude de fonction</label>
+                <select id="fonction-type" class="w-72 px-2 py-2 border rounded-lg mt-2" onchange="onFonctionTypeChange()">
+                  <option value="affine">Affíne</option>
+                  <option value="lineaire">Linéaire</option>
+                  <option value="quadratique">Polynôme (quadratique)</option>
+                  <option value="rationnelle">Rationnelle</option>
+                  <option value="logarithmique">Logarithmique</option>
+                  <option value="exponentielle">Exponentielle</option>
+                </select>
+
+                <div id="fonction-params" class="mt-4"></div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="bg-white border-t py-3">
+      <div class="container mx-auto px-4 text-sm text-slate-500">Outil généré à partir de votre script Python. Ouvrez ce fichier dans un navigateur pour l'utiliser.</div>
+    </footer>
+  </div>
+
+<script>
+// ---------- Utilities ----------
+function $(id){return document.getElementById(id)}
+function writeOutput(s){ $('output').textContent = s }
+function appendOutput(s){ $('output').textContent += s }
+
+// ---------- Mode handling ----------
+function onModeChange(){
+  const m = $('mode').value;
+  document.querySelectorAll('.mode-form').forEach(el=>el.classList.add('hidden'));
+  if(m==='operation') $('form-operation').classList.remove('hidden');
+  if(m==='equation') $('form-equation').classList.remove('hidden');
+  if(m==='systeme') $('form-systeme').classList.remove('hidden');
+  if(m==='fonction') $('form-fonction').classList.remove('hidden');
+  renderModeExtra();
+}
+
+function renderModeExtra(){
+  const m = $('mode').value;
+  const c = $('modeExtra');
+  c.innerHTML = '';
+  if(m==='operation'){
+    const sel = document.createElement('select'); sel.id='op-symbol-2'; sel.className='w-full px-2 py-2 border rounded-lg';
+    ['+','-','*','/','//'].forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o)});
+    sel.onchange = () => renderOperationInputs();
+    c.appendChild(sel);
+    renderOperationInputs();
+  } else if(m==='equation'){
+    const sel = document.createElement('select'); sel.id='eq-type-2'; sel.className='w-full px-2 py-2 border rounded-lg';
+    ['premier','deuxieme'].forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o)});
+    sel.onchange = () => renderEquationParams();
+    c.appendChild(sel);
+    renderEquationParams();
+  } else if(m==='fonction'){
+    const sel = $('fonction-type').cloneNode(true);
+    sel.id = 'fonction-type-2'; sel.onchange = () => onFonctionTypeChange();
+    c.appendChild(sel);
+    onFonctionTypeChange();
+  }
+}
+
+// ---------- Operation inputs ----------
+function renderOperationInputs(){
+  const container = $('op-list-inputs'); container.innerHTML = '';
+  const sym = $('op-symbol') ? $('op-symbol').value : ( $('op-symbol-2') ? $('op-symbol-2').value : '+');
+  // sync main selector
+  if($('op-symbol')) $('op-symbol').value = sym;
+  if(sym === '/' || sym === '//'){
+    const x1 = document.createElement('input'); x1.id='op-x1'; x1.placeholder='x1'; x1.className='px-2 py-2 border rounded-lg w-48';
+    const x2 = document.createElement('input'); x2.id='op-x2'; x2.placeholder='x2'; x2.className='px-2 py-2 border rounded-lg w-48';
+    container.appendChild(x1); container.appendChild(x2);
+  } else {
+    const n = document.createElement('input'); n.id='op-count'; n.type='number'; n.min='1'; n.value='2'; n.className='px-2 py-2 border rounded-lg w-36';
+    const gen = document.createElement('div'); gen.className='mt-2'; gen.appendChild(n);
+    container.appendChild(gen);
+    renderOperationValues();
+    n.onchange = renderOperationValues;
+  }
+}
+function renderOperationValues(){
+  const cnt = parseInt($('op-count').value)||0;
+  const container = $('op-list-inputs');
+  const existing = container.querySelector('.values'); if(existing) existing.remove();
+  const box = document.createElement('div'); box.className='values mt-2 space-y-2';
+  for(let i=0;i<cnt;i++){
+    const inp = document.createElement('input'); inp.className='px-2 py-2 border rounded-lg w-48'; inp.placeholder = 'valeur '+(i+1); inp.id = 'op-val-'+i;
+    box.appendChild(inp);
+  }
+  container.appendChild(box);
+}
+
+// ---------- Equation params ----------
+function renderEquationParams(){
+  const t = $('eq-type') ? $('eq-type').value : ( $('eq-type-2') ? $('eq-type-2').value : 'premier');
+  const box = $('eq-params'); box.innerHTML = '';
+  if(t==='premier'){
+    box.appendChild(makeInput('a','a')); box.appendChild(makeInput('b','b'));
+  } else {
+    box.appendChild(makeInput('a2','a')); box.appendChild(makeInput('b2','b')); box.appendChild(makeInput('c2','c'));
+  }
+}
+function makeInput(id, placeholder){ const i=document.createElement('input'); i.id=id; i.placeholder=placeholder; i.className='px-2 py-2 border rounded-lg w-48 mt-2'; return i }
+
+// ---------- Fonction params ----------
+function onFonctionTypeChange(){
+  const t = $('fonction-type') ? $('fonction-type').value : ($('fonction-type-2')?$('fonction-type-2').value:'affine');
+  const p = $('fonction-params'); p.innerHTML = '';
+  if(t==='affine'){
+    p.appendChild(makeInput('fa','a')); p.appendChild(makeInput('fb','b')); p.appendChild(makeInput('fn','n'));
+  } else if(t==='lineaire'){
+    p.appendChild(makeInput('fl-a','a')); p.appendChild(makeInput('fl-n','n'));
+  } else if(t==='quadratique'){
+    const cnt = document.createElement('input'); cnt.id='fq-count'; cnt.type='number'; cnt.min='1'; cnt.value='2'; cnt.className='px-2 py-2 border rounded-lg w-36'; p.appendChild(cnt);
+    const termsBox = document.createElement('div'); termsBox.id='fq-terms'; termsBox.className='mt-2 space-y-2'; p.appendChild(termsBox);
+    const gen = ()=>{
+      termsBox.innerHTML=''; const c = parseInt(cnt.value)||0;
+      for(let i=0;i<c;i++){ const aa=makeInput('fq-a-'+i,'a'); const pp=makeInput('fq-p-'+i,'p (entier)'); termsBox.appendChild(aa); termsBox.appendChild(pp); }
+    }
+    cnt.onchange=gen; gen(); p.appendChild(makeInput('fq-n','n'));
+  } else if(t==='rationnelle'){
+    p.appendChild(makeInput('fr-n','n'));
+    p.appendChild(document.createElement('hr'));
+    p.appendChild(document.createTextNode('Numérateur: ')); p.appendChild(makeInput('fr-num-count','nombre de termes')); p.appendChild(document.createElement('br'));
+    p.appendChild(makeInput('fr-den-count','nombre de termes (dénominateur)'));
+    // dynamic generation on run
+  } else if(t==='logarithmique'){
+    p.appendChild(makeInput('flg-n','n')); p.appendChild(makeInput('flg-b','b'));
+  } else if(t==='exponentielle'){
+    p.appendChild(makeInput('fe-a','a')); p.appendChild(makeInput('fe-n','n'));
+  }
+}
+
+// ---------- Run ----------
+function run(){
+  writeOutput('');
+  const mode = $('mode').value;
+  try{
+    if(mode==='operation') runOperation();
+    else if(mode==='equation') runEquation();
+    else if(mode==='systeme') runSysteme();
+    else if(mode==='fonction') runFonction();
+  }catch(err){ writeOutput('Erreur: ' + (err.message||err)); }
+}
+
+// Operation
+function runOperation(){
+  const sym = $('op-symbol').value;
+  if(sym==='/'||sym==='//'){
+    const x1 = parseFloat($('op-x1').value); const x2 = parseFloat($('op-x2').value);
+    if(isNaN(x1)||isNaN(x2)){ throw new Error('Entrée invalide'); }
+    if(x2===0){ throw new Error('Division par zéro'); }
+    if(sym==='/' ) writeOutput(String(x1 / x2)); else writeOutput(String(Math.floor(x1 / x2)));
+    return;
+  }
+  const cnt = parseInt($('op-count').value)||0; if(cnt<=0) throw new Error('Nombre d\'éléments invalide');
+  const vals = [];
+  for(let i=0;i<cnt;i++){ const v = parseFloat($('op-val-'+i).value); if(isNaN(v)) throw new Error('Valeur manquante'); vals.push(v); }
+  if(sym==='+'){ const s = vals.reduce((a,b)=>a+b,0); writeOutput(String(s)); }
+  else if(sym==='-'){ const res = vals.slice(1).reduce((a,b)=>a-b, vals[0]); writeOutput(String(res)); }
+  else if(sym==='*'){ const p = vals.reduce((a,b)=>a*b,1); writeOutput(String(p)); }
+}
+
+// Equation
+function runEquation(){
+  const typ = $('eq-type').value;
+  if(typ==='premier'){
+    const a = parseFloat($('a').value); const b = parseFloat($('b').value);
+    if(isNaN(a)||isNaN(b)) throw new Error('Entrée invalide');
+    if(a===0){ if(b===0) writeOutput('0 = 0 -> infinies solutions'); else writeOutput('Pas de solution.'); return; }
+    writeOutput('x = ' + String(-b / a));
+  } else {
+    const a = parseFloat($('a2').value); const b = parseFloat($('b2').value); const c = parseFloat($('c2').value);
+    if(isNaN(a)||isNaN(b)||isNaN(c)) throw new Error('Entrée invalide');
+    if(a===0){ if(b===0){ writeOutput('Equation dégénérée'); } else { writeOutput('x = ' + String(-c/b)); } return; }
+    const delta = b*b - 4*a*c;
+    if(delta>0){ const s=Math.sqrt(delta); writeOutput('Deux solutions réelles: ' + ((-b - s)/(2*a)) + ' , ' + ((-b + s)/(2*a))); }
+    else if(delta===0){ writeOutput('Solution double: ' + (-b/(2*a))); }
+    else writeOutput('Pas de solution réelle (delta < 0)');
+  }
+}
+
+// Systeme
+function runSysteme(){
+  const a = parseFloat($('a').value); const b = parseFloat($('b').value); const e = parseFloat($('e').value);
+  const c = parseFloat($('c').value); const d = parseFloat($('d').value); const f = parseFloat($('f').value);
+  if([a,b,c,d,e,f].some(x=>isNaN(x))) throw new Error('Entrée invalide');
+  const det = a*d - b*c;
+  if(det===0) { writeOutput('Système singulier (déterminant = 0).'); return; }
+  const x = (e*d - b*f)/det; const y = (a*f - e*c)/det; writeOutput('x = '+x+' , y = '+y);
+}
+
+// Fonction
+function runFonction(){
+  const t = $('fonction-type').value;
+  if(t==='affine'){
+    const a = parseFloat($('fa').value); const b = parseFloat($('fb').value); const n = parseFloat($('fn').value);
+    if([a,b,n].some(x=>isNaN(x))) throw new Error('Entrée invalide');
+    let s='f(x) = '+a+'*x + '+b+'\n';
+    if(a>0) s += 'lim +∞ = +∞ ; lim -∞ = -∞\n'; else if(a<0) s += 'lim +∞ = -∞ ; lim -∞ = +∞\n'; else s += 'fonc constante\n';
+    s += 'f('+n+') = '+(a*n + b);
+    writeOutput(s);
+  } else if(t==='lineaire'){
+    const a = parseFloat($('fl-a').value); const n = parseFloat($('fl-n').value);
+    if([a,n].some(x=>isNaN(x))) throw new Error('Entrée invalide');
+    let s='f(x) = '+a+'*x\n'; if(a>0) s+='lim +∞ = +∞ ; lim -∞ = -∞\n'; else if(a<0) s+='lim +∞ = -∞ ; lim -∞ = +∞\n'; else s+='fonc nulle\n'; s+='f('+n+') = '+(a*n);
+    writeOutput(s);
+  } else if(t==='quadratique'){
+    const cnt = parseInt($('fq-count').value)||0; const n = parseFloat($('fq-n').value);
+    if(isNaN(n)) throw new Error('Entrée invalide');
+    const termes = [];
+    for(let i=0;i<cnt;i++){ const a=parseFloat($('fq-a-'+i).value); const p=parseInt($('fq-p-'+i).value); if(isNaN(a)||isNaN(p)) throw new Error('Terme invalide'); termes.push([a,p]); }
+    const dom = termes.reduce((acc,t)=> t[1]>acc[1]?t:acc,termes[0]);
+    let s='Polynôme: '+termes.map(t=>t[0]+'*x^'+t[1]).join(' + ')+'\n';
+    const a_dom = dom[0], p_dom = dom[1];
+    if(a_dom>0){ s += (p_dom%2==0? 'lim +∞ = +∞ , lim -∞ = +∞\n' : 'lim +∞ = +∞ , lim -∞ = -∞\n'); }
+    else { s += (p_dom%2==0? 'lim +∞ = -∞ , lim -∞ = -∞\n' : 'lim +∞ = -∞ , lim -∞ = +∞\n'); }
+    const val = termes.reduce((acc,t)=> acc + t[0]*Math.pow(n,t[1]),0);
+    s += 'P('+n+') = '+val; writeOutput(s);
+  } else if(t==='rationnelle'){
+    const n = parseFloat($('fr-n') ? $('fr-n').value : $('fr-n') );
+    // read counts
+    const numc = parseInt($('fr-num-count').value)||0; const denc = parseInt($('fr-den-count').value)||0;
+    if(isNaN(n) || numc<=0 || denc<=0) throw new Error('Entrée invalide');
+    const num = []; const den = [];
+    for(let i=0;i<numc;i++){ const a=parseFloat(prompt('Numérateur terme '+(i+1)+' valeur a')); const p=parseInt(prompt('Numérateur terme '+(i+1)+' puissance p')); if(isNaN(a)||isNaN(p)) throw new Error('Terme num invalide'); num.push([a,p]); }
+    for(let i=0;i<denc;i++){ const c=parseFloat(prompt('Dénominateur terme '+(i+1)+' valeur c')); const k=parseInt(prompt('Dénominateur terme '+(i+1)+' puissance k')); if(isNaN(c)||isNaN(k)) throw new Error('Terme den invalide'); den.push([c,k]); }
+    const t1 = num.reduce((a,b)=> a[1]>b[1]?a:b, num[0]); const t2 = den.reduce((a,b)=> a[1]>b[1]?a:b, den[0]);
+    let s = 'Num: '+num.map(t=>t[0]+'*x^'+t[1]).join(' + ')+'\nDen: '+den.map(t=>t[0]+'*x^'+t[1]).join(' + ')+'\n';
+    const a_dom = t1[0], p_dom = t1[1], c_dom = t2[0], k_dom = t2[1];
+    if(p_dom>k_dom) s += 'limite en +∞ = ±∞ selon le signe du numérateur dominant\n';
+    else if(p_dom<k_dom) s += 'limite en +∞ = 0\n';
+    else { if(c_dom!==0) s += 'limite en +∞ = '+(a_dom/c_dom)+'\n'; else s += 'Erreur: coefficient dominant dénominateur = 0\n'; }
+    const numer = num.reduce((acc,t)=> acc + t[0]*Math.pow(n,t[1]),0); const denom = den.reduce((acc,t)=> acc + t[0]*Math.pow(n,t[1]),0);
+    if(denom!==0) s += 'f('+n+') = '+(numer/denom); else s += 'f('+n+') non défini (division par zéro)';
+    writeOutput(s);
+  } else if(t==='logarithmique'){
+    const n = parseFloat($('flg-n').value); const b = parseFloat($('flg-b').value);
+    if(isNaN(n)||isNaN(b) || b<=0 || b===1 || n<=0) throw new Error('Entrée invalide');
+    let k=0; let p=1; while(p*b<=n){ p*=b; k++; }
+    let s = 'log_'+b+'('+n+') approx k = '+k+'\nlim +∞ = +∞\nlim 0+ = -∞'; writeOutput(s);
+  } else if(t==='exponentielle'){
+    const a = parseFloat($('fe-a').value); const n = parseFloat($('fe-n').value);
+    if(isNaN(a)||isNaN(n)) throw new Error('Entrée invalide');
+    const val = a*Math.exp(n); let s='f(x) = '+a+'*e^x\nlim -∞ = 0\nlim +∞ = +∞\nf('+n+') = '+val; writeOutput(s);
+  }
+}
+
+// ---------- Download ----------
+function downloadResult(){ const txt = $('output').textContent || ' '; const blob = new Blob([txt], {type:'text/plain;charset=utf-8'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='resultat.txt'; a.click(); URL.revokeObjectURL(url); }
+
+// init
+onModeChange();
+</script>
+</body>
+</html>
